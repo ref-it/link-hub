@@ -16,11 +16,19 @@ jobs:
   tests:
     name: Pest (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
 
     strategy:
       fail-fast: false
       matrix:
         php: ['8.4', '8.5']
+        experimental: [false]
+        include:
+          # Not every dependency declares PHP 8.6 support yet (e.g.
+          # ezyang/htmlpurifier caps at ~8.5.0), so this run ignores the upper
+          # PHP bound and is allowed to fail without blocking the pipeline.
+          - php: '8.6'
+            experimental: true
 
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +48,8 @@ jobs:
 
       - name: Install PHP dependencies
         uses: ramsey/composer-install@v4
+        with:
+          composer-options: ${{ matrix.experimental && '--ignore-platform-req=php+' || '' }}
 
       - uses: actions/setup-node@v7
         with:
