@@ -18,7 +18,9 @@
         "postare/blade-mdi": "^1.1"
     },
     "require-dev": {
+        "driftingly/rector-laravel": "^2.5",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.14",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.18",
         "laravel/sail": "^1.41",
@@ -26,7 +28,6 @@
         "nunomaduro/collision": "^8.9.5",
         "pestphp/pest": "^5.3",
         "pestphp/pest-plugin-laravel": "^5.0",
-        "driftingly/rector-laravel": "^2.5",
         "rector/rector": "^2.5"
     },
     "autoload": {
@@ -64,6 +65,9 @@
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G"
         ],
         "fix": [
             "@php vendor/bin/rector process",

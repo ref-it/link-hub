@@ -5,7 +5,9 @@ namespace App\Livewire\Admin;
 use App\Models\Link;
 use App\Models\Page;
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -15,28 +17,38 @@ use Livewire\Component;
 class LinkPageEdit extends Component
 {
     #[Locked]
-    public $pageID;
+    public int $pageID;
 
     public string $title;
 
     public string $description;
 
-    public $groups;
+    /** @var list<string> */
+    public array $groups = [];
 
     public bool $isPublic;
 
-    public $links;
+    /** @var Collection<int, \stdClass> */
+    public Collection $links;
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->pageID = $request->id;
+        $this->pageID = $id;
     }
 
-    public function render(Request $request)
+    public function render(): View
     {
         $page = DB::table('pages')->where('id', $this->pageID)->first();
+        if ($page === null) {
+            abort(404);
+        }
 
-        $userGroups = json_decode(auth()->user()->groups);
+        $user = auth()->user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        $userGroups = json_decode($user->groups);
         if (! in_array(config('app.group_admin'), $userGroups)) {
             // Check if one of the groups the user belongs to is allowed to edit the page
             $matchingGroupExists = false;
@@ -47,7 +59,7 @@ class LinkPageEdit extends Component
             }
             // If no matching group exist throw a 403 Forbidden error
             if (! $matchingGroupExists) {
-                abort('403');
+                abort(403);
             }
         }
 
@@ -79,7 +91,7 @@ class LinkPageEdit extends Component
         ]);
     }
 
-    public function addItem()
+    public function addItem(): RedirectResponse
     {
         $itemsCount = Link::where('page', $this->pageID)->count();
         if ($itemsCount === 0) {
@@ -101,13 +113,13 @@ class LinkPageEdit extends Component
         return redirect()->back();
     }
 
-    public function removeItem($id)
+    public function removeItem(int $id): ?RedirectResponse
     {
         // Get the item
         $item = Link::where('id', $id)->where('page', $this->pageID)->first();
 
         if (! $item) {
-            return;
+            return null;
         }
 
         // Delete the item
@@ -128,7 +140,7 @@ class LinkPageEdit extends Component
         return redirect()->back();
     }
 
-    public function sortItems($id, $position)
+    public function sortItems(int $id, int $position): void
     {
         $movedItem = Link::where('id', $id)->where('page', $this->pageID)->first();
         if (! $movedItem) {
@@ -163,25 +175,30 @@ class LinkPageEdit extends Component
         $movedItem->update(['order' => $newPosition]);
     }
 
-    public function updateItem($key)
+    public function updateItem(int $key): void
     {
+        $link = $this->links->get($key);
+        if ($link === null) {
+            return;
+        }
+
         Link::updateOrCreate(
             [
-                'id' => $this->links[$key]->id,
+                'id' => $link->id,
             ],
             [
-                'title' => $this->links[$key]->title,
-                'description' => $this->links[$key]->description,
-                'link' => $this->links[$key]->link,
-                'symbol' => $this->links[$key]->symbol,
-                'group' => $this->links[$key]->group,
+                'title' => $link->title,
+                'description' => $link->description,
+                'link' => $link->link,
+                'symbol' => $link->symbol,
+                'group' => $link->group,
             ]
         );
 
         Flux::toast(variant: 'success', text: __('admin.itemUpdated'));
     }
 
-    public function updatePage()
+    public function updatePage(): void
     {
         // dd(json_encode($this->groups));
         Page::updateOrCreate(
@@ -199,7 +216,7 @@ class LinkPageEdit extends Component
         Flux::toast(variant: 'success', text: __('admin.pageUpdated'));
     }
 
-    public function deletePage()
+    public function deletePage(): void
     {
         Link::where('page', $this->pageID)->delete();
         Page::destroy($this->pageID);

@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -12,9 +13,14 @@ class Dashboard extends Component
 {
     use WithPagination;
 
-    public function render()
+    public function render(): View
     {
-        $userGroups = json_decode(auth()->user()->groups);
+        $user = auth()->user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        $userGroups = json_decode($user->groups);
         $query = Page::orderBy('title');
 
         if (! in_array(config('app.group_admin'), $userGroups)) {

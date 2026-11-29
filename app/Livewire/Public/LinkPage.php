@@ -4,21 +4,23 @@ namespace App\Livewire\Public;
 
 use App\Models\Link;
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Livewire\Component;
 
 class LinkPage extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         // Get page data
-        $page = Page::where('id', $request->id)->first();
+        $page = Page::where('id', $request->id)->firstOrFail();
 
         // Check if page is public
         if (! $page->public) {
             // Check if user is authenticated
-            if (! auth()->guest()) {
-                $userGroups = json_decode(auth()->user()->groups);
+            $user = auth()->user();
+            if ($user !== null) {
+                $userGroups = json_decode($user->groups);
                 // Check if user is admin
                 if (! in_array(config('app.group_admin'), $userGroups)) {
                     // Check if one of the groups the user belongs to is allowed to view the page
@@ -30,7 +32,7 @@ class LinkPage extends Component
                     }
                     // If no matching group exist throw a 403 Forbidden error
                     if (! $matchingGroupExists) {
-                        abort('403');
+                        abort(403);
                     }
                 }
             } else {

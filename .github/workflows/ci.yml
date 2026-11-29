@@ -107,3 +107,26 @@ jobs:
 
       - name: Pint
         run: vendor/bin/pint --test
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, intl
+          coverage: none
+
+      - name: Authenticate with the Flux repository
+        run: composer config --global http-basic.composer.fluxui.dev "${{ secrets.FLUX_PRO_USERNAME }}" "${{ secrets.FLUX_PRO_PASSWORD }}"
+
+      - name: Install PHP dependencies
+        uses: ramsey/composer-install@v4
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

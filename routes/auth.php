@@ -1,16 +1,16 @@
 <?php
 
 use App\Models\User;
+use App\Socialite\OidcProvider;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
-use Laravel\Socialite\Facades\Socialite;
 
 Route::get('/auth/login', function () {
     // Store the requested URL in the session
     session()->put('intended_url', url()->previous());
 
-    $redirect = Socialite::driver('oidc')
+    $redirect = OidcProvider::resolve()
         ->scopes(['profile', 'email', 'groups'])
         ->redirect();
 
@@ -31,7 +31,7 @@ Route::get('/auth/callback', function () {
     $intendedUrl = session('intended_url');
 
     // Get user information from the OIDC provider and update or create the user in the database
-    $oidcUser = Socialite::driver('oidc')->stateless()->user();
+    $oidcUser = OidcProvider::resolve()->stateless()->user();
 
     $attributes = [
         'oidc_sub' => $oidcUser->user['sub'],
@@ -41,7 +41,7 @@ Route::get('/auth/callback', function () {
         'lastname' => $oidcUser->user['family_name'],
         'email' => $oidcUser->email,
         'avatar' => $oidcUser->user['picture'] ?? null,
-        'groups' => json_encode($oidcUser->user['groups']) ?? json_encode([]),
+        'groups' => json_encode($oidcUser->user['groups'] ?? []),
         'oidc_token' => $oidcUser->token,
         'oidc_refresh_token' => $oidcUser->refreshToken,
         'id_token' => $oidcUser->accessTokenResponseBody['id_token'],
@@ -68,7 +68,7 @@ Route::get('/auth/callback', function () {
 });
 
 Route::get('/auth/logout', function () {
-    $idToken = auth()->user()->id_token;
+    $idToken = auth()->user()?->id_token;
 
     // Log out the user from the application
     Auth::logout();

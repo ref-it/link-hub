@@ -4,6 +4,8 @@ namespace App\Livewire\Admin;
 
 use App\Models\Group;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -11,9 +13,10 @@ use Livewire\Component;
 #[Layout('layouts.admin')]
 class Groups extends Component
 {
-    public $groups;
+    /** @var Collection<int, \stdClass> */
+    public Collection $groups;
 
-    public function render()
+    public function render(): View
     {
         $groups = DB::table('groups')->get();
         $this->groups = $groups;
@@ -21,7 +24,7 @@ class Groups extends Component
         return view('livewire.admin.groups');
     }
 
-    public function createGroup()
+    public function createGroup(): void
     {
         Group::create([
             'name' => '',
@@ -29,22 +32,27 @@ class Groups extends Component
         ]);
     }
 
-    public function updateGroup($key)
+    public function updateGroup(int $key): void
     {
+        $group = $this->groups->get($key);
+        if ($group === null) {
+            return;
+        }
+
         Group::updateOrCreate(
             [
-                'id' => $this->groups[$key]->id,
+                'id' => $group->id,
             ],
             [
-                'name' => $this->groups[$key]->name,
-                'identifier' => $this->groups[$key]->identifier,
+                'name' => $group->name,
+                'identifier' => $group->identifier,
             ]
         );
 
         Flux::toast(variant: 'success', text: __('admin.groupUpdated'));
     }
 
-    public function deleteGroup($key)
+    public function deleteGroup(int $key): void
     {
         Group::destroy($key);
     }

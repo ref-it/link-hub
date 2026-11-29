@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Page;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -15,11 +16,12 @@ class LinkPageCreate extends Component
 
     public string $description = '';
 
+    /** @var list<string> */
     public array $groups = [];
 
     public bool $isPublic = false;
 
-    public function render()
+    public function render(): View
     {
         $allGroups = DB::table('groups')->orderBy('name')->get();
 
@@ -28,7 +30,7 @@ class LinkPageCreate extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         Page::create([
             'title' => $this->title,

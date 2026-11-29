@@ -3,6 +3,7 @@
 namespace App\Livewire\Public;
 
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -10,15 +11,16 @@ class Dashboard extends Component
 {
     use WithPagination;
 
-    public function render()
+    public function render(): View
     {
         // Begin to build a database query for the pages by adding all public pages
         $query = Page::orderBy('title');
 
         // Check if user is authenticated
-        if (! auth()->guest()) {
+        $user = auth()->user();
+        if ($user !== null) {
             $allPages = Page::select('id', 'groups')->get();
-            $userGroups = json_decode(auth()->user()->groups);
+            $userGroups = json_decode($user->groups);
             // Check if user is admin
             if (! in_array(config('app.group_admin'), $userGroups)) {
                 // Add all public pages to the database query
