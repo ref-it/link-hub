@@ -2,34 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Mews\Purifier\Facades\Purifier;
 
+#[Fillable([
+    'title',
+    'description',
+    'groups',
+    'public',
+])]
+#[Table(name: 'pages')]
 class Page extends Model
 {
     /**
-     * The table associated with the model.
+     * Sanitise the description before it is stored.
      *
-     * @var string
+     * @return Attribute<string|null, string|null>
      */
-    protected $table = 'pages';
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'title',
-        'description',
-        'groups',
-        'public',
-    ];
-
-    protected function setDescriptionAttribute(?string $value): void
+    protected function description(): Attribute
     {
-        $this->attributes['description'] = $value === null || $value === ''
-            ? $value
-            : Purifier::clean($value);
+        return Attribute::make(set: function (?string $value): array {
+            return ['description' => $value === null || $value === ''
+                ? $value
+                : Purifier::clean($value)];
+        });
     }
 }
